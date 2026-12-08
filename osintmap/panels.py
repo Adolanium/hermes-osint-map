@@ -398,7 +398,7 @@ def markets() -> dict:
     key = twelvedata_key()
     if key is None:
         notes.append(f"Equities, energy and metals need a free Twelve Data key: set {TWELVEDATA_ENV} "
-                     "in Hermes (Settings → Plugins → OSINT Map) and reopen the page.")
+                     "in OSINT Map's plugin settings in Hermes, then reopen the page.")
     else:
         symbols = ",".join(td for _, _, rows in EQUITY_GROUPS for _, _, td in rows)
         # The key travels in a header, never in the URL, so no error message or log line can carry it.

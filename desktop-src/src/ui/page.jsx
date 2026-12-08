@@ -1,6 +1,6 @@
 // The OSINT Map page: a full-bleed globe with glass overlays.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Codicon, createBudgetedLoop, GlyphSpinner, haptic, Tip, useTheme, useValue } from '@hermes/plugin-sdk'
+import { Codicon, createBudgetedLoop, GlyphSpinner, haptic, Tip, usePluginI18n, useTheme, useValue } from '@hermes/plugin-sdk'
 import { CAMERA_DETAIL_DIST, clusterItems, LAYERS, layerOf, quakeMagnitude, toMarker } from '../data/layers.js'
 import { orbitPath } from '../data/satellites.js'
 import { countryAt, countryByCode, countryByIndex, countryName } from '../geo/world.js'
@@ -31,6 +31,7 @@ function placeLabel(item) {
 export const distFor = radiusKm => Math.min(3.2, 1.4 + ((radiusKm ?? 800) / 6371) * 4.5)
 
 export function OsintPage({ controller, rest, ask, openExternal, host, pending, notify }) {
+  const t = usePluginI18n('hermes-osint-map')
   const rootRef = useRef(null)
   const globeRef = useRef(null)
   const settings = useValue(controller.settings)
@@ -53,6 +54,12 @@ export function OsintPage({ controller, rest, ask, openExternal, host, pending, 
   const watchRequest = useValue(pending.watchRequest)
 
   useEffect(() => controller.attach(), [controller])
+
+  // On a narrow page the left rail is a sheet that is closed by default: opening Recon (from the
+  // dock, the top bar or "/") has to open it too, or the drawer renders out of sight.
+  useEffect(() => {
+    if (recon && sizeClass === 'narrow') setOpenRail('left')
+  }, [recon, sizeClass])
 
   useEffect(() => {
     const el = rootRef.current
@@ -366,7 +373,7 @@ export function OsintPage({ controller, rest, ask, openExternal, host, pending, 
             <h2>The map needs the plugin's backend</h2>
             <p>
               Every layer is fetched by this plugin's Python half, which isn't loaded. Add <code className="hom-mono">hermes-osint-map</code> to{' '}
-              <code className="hom-mono">plugins.enabled</code> in config.yaml, then restart the gateway.
+              <code className="hom-mono">plugins.enabled</code> {t('backendTail')}
             </p>
             <div className="hom-dialog-actions">
               <button type="button" className="hom-btn hom-btn--primary" onClick={() => controller.refresh()}>
@@ -722,13 +729,13 @@ function TopBar({ controller, settings, registry, onBrief, onRecon, recon, touri
       </div>
       <div className="hom-top-actions">
         <Tip label="Open the recon toolkit (/)">
-          <button type="button" className="hom-btn hom-btn--ghost" aria-pressed={recon} onClick={onRecon}>
+          <button type="button" className="hom-btn hom-btn--ghost hom-top-recon" aria-pressed={recon} onClick={onRecon}>
             <Codicon name="search" /> Recon
           </button>
         </Tip>
         <Tip label="Fly through the biggest things on the map right now (T)">
-          <button type="button" className="hom-btn hom-btn--ghost" aria-pressed={touring} onClick={onTour}>
-            <Codicon name={touring ? 'debug-stop' : 'play'} /> {touring ? 'Stop tour' : 'Tour'}
+          <button type="button" className="hom-btn hom-btn--ghost" aria-pressed={touring} onClick={onTour} aria-label={touring ? 'Stop tour' : 'Tour'}>
+            <Codicon name={touring ? 'debug-stop' : 'play'} /> <span className="hom-top-label">{touring ? 'Stop tour' : 'Tour'}</span>
           </button>
         </Tip>
         <Tip label="Hermes writes a situational brief from the live layers">

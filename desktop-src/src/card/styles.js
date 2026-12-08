@@ -16,7 +16,8 @@ ${LAYER_VARS}
   padding: 12px 14px 12px 12px;
   border: 1px solid var(--homc-line);
   border-radius: 14px;
-  background: color-mix(in oklab, var(--ui-bg-editor, var(--ui-base)) 88%, var(--ui-text-primary) 3%);
+  /* The app's card surface where it has one (the redesigned shell), else the old editor tint. */
+  background: var(--ui-bg-card, color-mix(in oklab, var(--ui-bg-editor, var(--ui-base)) 88%, var(--ui-text-primary) 3%));
   color: var(--ui-text-primary);
   font-size: 12px;
   line-height: 1.35;
@@ -58,7 +59,8 @@ ${LAYER_VARS}
 .homc-quiet, .homc-error { color: var(--ui-text-tertiary); font-size: 11.5px; padding: 4px 0; }
 .homc-error { color: var(--ui-yellow, var(--ui-orange)); }
 .homc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-@media (max-width: 520px) {
+.homc-wrap { container: homc / inline-size; }
+@container homc (max-width: 480px) {
   .homc { grid-template-columns: 1fr; }
   .homc-globe { margin: 0 auto; }
 }

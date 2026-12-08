@@ -11,8 +11,8 @@ export const SCHEDULES = [
   { id: 'every 6h', label: 'Every 6 hours' }
 ]
 export const DELIVERIES = [
-  { id: 'local', label: 'Hermes only (Scheduled jobs)' },
-  { id: 'all', label: 'All connected messaging channels' },
+  { id: 'local', label: 'Hermes only (Scheduled jobs)', labelKey: 'deliverLocal' },
+  { id: 'all', label: 'All connected messaging channels', labelKey: 'deliverAll' },
   { id: 'telegram', label: 'Telegram' },
   { id: 'discord', label: 'Discord' },
   { id: 'slack', label: 'Slack' },

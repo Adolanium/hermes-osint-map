@@ -1,6 +1,6 @@
 // Watches on the page: the dialog that starts one, and the rail card that lists them.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Codicon, GlyphSpinner, Tip } from '@hermes/plugin-sdk'
+import { Codicon, GlyphSpinner, Tip, usePluginI18n } from '@hermes/plugin-sdk'
 import { layerOf } from '../data/layers.js'
 import { countryName } from '../geo/world.js'
 import { createWatch, DEFAULT_WATCH_LAYERS, DELIVERIES, listWatches, removeWatch, SCHEDULES, setWatchEnabled, WATCH_LAYERS } from '../watch.js'
@@ -24,6 +24,7 @@ export function areaLabel(spec) {
  * country with lat/lon null.
  */
 export function WatchDialog({ draft, host, rest, onClose, onCreated }) {
+  const t = usePluginI18n('hermes-osint-map')
   const point = draft.lat !== null && draft.lat !== undefined
   const [label, setLabel] = useState(draft.label || (draft.country ? countryName(draft.country) : ''))
   const [radiusKm, setRadiusKm] = useState(() => (point ? RADII.reduce((a, b) => (Math.abs(b - (draft.radiusKm ?? 500)) < Math.abs(a - (draft.radiusKm ?? 500)) ? b : a)) : null))
@@ -157,16 +158,13 @@ export function WatchDialog({ draft, host, rest, onClose, onCreated }) {
             <select className="hom-input" value={deliver} onChange={e => setDeliver(e.target.value)}>
               {DELIVERIES.map(d => (
                 <option key={d.id} value={d.id}>
-                  {d.label}
+                  {d.labelKey ? t(d.labelKey) : d.label}
                 </option>
               ))}
             </select>
           </div>
         </div>
-        <p className="hom-caption">
-          A Hermes scheduled job runs each check: one short model call using your default model. The first check records what is already there, so you
-          only hear about new things. Manage it here or in Scheduled jobs.
-        </p>
+        <p className="hom-caption">{t('watchNote')}</p>
         {error ? (
           <div className="hom-watch-error" role="alert">
             {error}
@@ -187,6 +185,7 @@ export function WatchDialog({ draft, host, rest, onClose, onCreated }) {
 
 /** Rail card: every watch, its last check and latest alert. Polls while the page is open. */
 export function WatchesCard({ host, rest, version, onShow, notify }) {
+  const t = usePluginI18n('hermes-osint-map')
   const [state, setState] = useState({ loading: true, watches: [], error: null })
   const [confirm, setConfirm] = useState(null)
   const now = useNow(30_000)
@@ -229,7 +228,7 @@ export function WatchesCard({ host, rest, version, onShow, notify }) {
           {state.watches.length}
         </span>
       </div>
-      {state.error ? <div className="hom-caption">Scheduled jobs unavailable: {state.error}</div> : null}
+      {state.error ? <div className="hom-caption">{t('jobsUnavailable')} {state.error}</div> : null}
       <div className="hom-watch-list">
         {state.watches.map(w => {
           const alert = w.alerts[0]
