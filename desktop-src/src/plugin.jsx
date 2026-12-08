@@ -6,6 +6,7 @@ import { atom, host, PALETTE_AREA, ROUTES_AREA, SIDEBAR_NAV_AREA } from '@hermes
 import { MapCard } from './card/MapCard.jsx'
 import { askHermes, prompts } from './ask.js'
 import { createController } from './controller.js'
+import { registerStrings } from './i18n.js'
 import { OsintPage } from './ui/page.jsx'
 
 const PATH = '/osint'
@@ -14,6 +15,7 @@ export default {
   id: 'hermes-osint-map',
   name: 'OSINT Map',
   register(ctx) {
+    registerStrings(ctx)
     const toast = message => host.notify?.({ kind: 'info', message })
     const controller = createController({
       atom,

@@ -188,6 +188,8 @@ function Card({ area, rest, focus, watchRequest }) {
   }
 
   return (
+    // The wrapper is a size container, so the card stacks by the width the chat gives it, not the window.
+    <div className="homc-wrap">
     <div ref={rootRef} className="homc" data-zoomed={frame && spanFor(frame.radiusKm) < 0.97 ? 'true' : 'false'}>
       <style>{CARD_CSS}</style>
       <div className="homc-globe">
@@ -250,6 +252,7 @@ function Card({ area, rest, focus, watchRequest }) {
           </Button>
         </div>
       </div>
+    </div>
     </div>
   )
 }

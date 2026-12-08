@@ -615,7 +615,7 @@ export function ReconDrawer({ rest, onClose, onAsk }) {
   }
 
   return (
-    <section className="hom-panel hom-recon hom-detail" aria-label="Recon toolkit" onKeyDown={e => e.key === 'Escape' && (e.stopPropagation(), onClose())}>
+    <section className="hom-panel hom-card hom-recon hom-detail" aria-label="Recon toolkit" onKeyDown={e => e.key === 'Escape' && (e.stopPropagation(), onClose())}>
       <div className="hom-detail-head">
         <span className="hom-label">Recon · passive lookups</span>
         <button type="button" className="hom-btn" onClick={onClose} aria-label="Close recon (Esc)">

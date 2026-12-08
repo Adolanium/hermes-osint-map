@@ -11,7 +11,7 @@
   Earthquakes, disaster alerts, natural events, severe weather, aircraft, satellites, news-derived incidents, traffic cameras and shipping chokepoints on a dithered 3D globe inside Hermes Desktop.
   Country dossiers, a passive recon toolkit, briefings Hermes writes from the same public sources, live map cards in chat, and watches that tell you when something new happens in an area.
 
-  <sub>POWERED BY <a href="https://github.com/NousResearch/hermes-agent">HERMES AGENT</a> &nbsp;·&nbsp; COMMUNITY PLUGIN &nbsp;·&nbsp; VERSION 0.5.0</sub>
+  <sub>POWERED BY <a href="https://github.com/NousResearch/hermes-agent">HERMES AGENT</a> &nbsp;·&nbsp; COMMUNITY PLUGIN &nbsp;·&nbsp; VERSION 0.5.1</sub>
 
   <br /><br />
 
@@ -56,11 +56,11 @@ Every source is public and needs no account. The page's "Brief me", "Ask Hermes"
 
 | Satellite tracking | Country dossier |
 | --- | --- |
-| ![The ISS with its orbit](assets/screenshot-satellite.webp) | ![Japan's dossier with nearby traffic](assets/screenshot-dossier.webp) |
+| ![The ISS with its orbit](assets/screenshot-satellite.webp) | ![Japan's dossier with what is on the map there now](assets/screenshot-dossier.webp) |
 
 | Aircraft | Recon |
 | --- | --- |
-| ![A flight over Europe](assets/screenshot-aircraft.webp) | ![A CVE lookup](assets/screenshot-recon.webp) |
+| ![A flight over Europe](assets/screenshot-aircraft.webp) | ![A DNS lookup](assets/screenshot-recon.webp) |
 
 ### Tools for the agent
 
@@ -99,7 +99,7 @@ The card is a transcript directive (`::osint-map{lat="23.7" lon="121.0" radius="
 
 Pick a spot on the globe, an event or a country and choose **Watch**. You set the radius, what counts (earthquakes from M4.5, M5 or M6, orange or red disaster alerts, natural events, severe weather, military aircraft, news incidents), how often to check, and where alerts go: Hermes only, or Telegram, Discord, Slack, WhatsApp, Signal, email or every connected channel.
 
-A watch is a normal Hermes scheduled job, named `OSINT watch · <name>`, so it keeps running with the page closed and shows up in Scheduled jobs too. Each run calls `osint_watch` once:
+A watch is a normal Hermes routine (a scheduled job in the classic interface), named `OSINT watch · <name>`, so it keeps running with the page closed and shows up in Routines (Scheduled jobs in classic) too. Each run calls `osint_watch` once:
 
 - The first check records what is already in the area and says nothing.
 - Later checks report only events that pass your rules and weren't seen before.
@@ -129,7 +129,7 @@ The Watches card on the page lists every watch with its last check and latest al
 hermes plugins install Adolanium/hermes-osint-map
 ```
 
-Then, in Hermes Desktop, open **Capabilities → Plugins → OSINT Map** and turn on both **Agent in Hermes** (the backend and tools) and **Desktop** (the page). Open **OSINT Map** from the sidebar or the ⌘K/Ctrl+K palette.
+Then, in Hermes Desktop, turn on **OSINT Map** in **Hermes Market → Plugins**. In the classic interface, open **Capabilities → Plugins → OSINT Map** and turn on both **Agent in Hermes** (the backend and tools) and **Desktop** (the page). Open **OSINT Map** from the sidebar or the ⌘K/Ctrl+K palette.
 
 Hermes OSINT Map needs Hermes Agent 0.22.2 or later.
 

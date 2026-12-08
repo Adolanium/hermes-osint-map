@@ -512,7 +512,14 @@ ${LAYER_VARS}
 .hom-root[data-size="narrow"] .hom-rail[data-open="false"] { display: none; }
 .hom-root[data-size="narrow"] .hom-attrib { display: none; }
 .hom-root[data-size="narrow"] .hom-subtitle { display: none; }
-.hom-root[data-size="narrow"] .hom-top { left: 12px; right: 12px; }
+.hom-root[data-size="narrow"] .hom-top { left: 12px; right: 12px; gap: 8px; }
+/* A narrow page keeps the brand on one line and the actions in view: Recon is in the dock already,
+   Tour keeps its icon (and its name for screen readers), and the clock steps aside. */
+.hom-root[data-size="narrow"] .hom-top-recon,
+.hom-root[data-size="narrow"] .hom-clock,
+.hom-root[data-size="narrow"] .hom-top-label { display: none; }
+.hom-root[data-size="narrow"] .hom-btn--ghost { padding: 0 10px; }
+.hom-title { white-space: nowrap; }
 
 .hom-root[data-motion="reduced"] *, .hom-root[data-motion="reduced"] *::before, .hom-root[data-motion="reduced"] *::after {
   animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important;
