@@ -1,7 +1,10 @@
 """Dashboard routes: always HTTP 200 JSON, failures as ok:false, never an exception."""
 
 import importlib.util
+import json
+import sys
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 from fastapi import FastAPI
@@ -69,3 +72,22 @@ def test_country_and_news_shapes(api, client, monkeypatch, fixture):
     assert {"code", "name", "capital", "region", "income", "lat", "lon", "population", "gdp_usd",
             "gdp_per_capita_usd", "year"} <= set(body)
     assert body["code"] == "JP"
+
+
+@pytest.mark.parametrize("section,as_text", [("settings", False), ("settings", True), ("config", True)])
+def test_desktop_feeds_read_the_active_profile(api, client, monkeypatch, tmp_path, section, as_text):
+    # The Dashboard imports the API independently, without calling register(ctx).
+    digest = tmp_path / "digest.json"
+    digest.write_text(json.dumps({"items": [{"title": "Fiji cyclone", "country": "FJ"}]}), encoding="utf-8")
+    entries = [{"file": str(digest), "label": "Local"}]
+    entry = {section: {"feeds": json.dumps(entries) if as_text else entries}}
+    if section == "settings":
+        entry["config"] = {"feeds": []}
+    config = ModuleType("hermes_cli.config")
+    config.load_config_readonly = lambda: {"plugins": {"entries": {"hermes-osint-map": entry}}}
+    monkeypatch.setitem(sys.modules, "hermes_cli.config", config)
+    monkeypatch.delenv("OSINT_MAP_FEEDS", raising=False)
+    monkeypatch.setattr(api.layers, "_cache", api.net.SnapshotCache())
+    body = get(client, "/layer/feeds")
+    assert body["status"] == "ok" and body["count"] == 1
+    assert body["items"][0]["title"] == "Fiji cyclone"

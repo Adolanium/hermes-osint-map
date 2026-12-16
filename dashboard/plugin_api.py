@@ -23,6 +23,7 @@ if _NAME not in sys.modules:
     sys.modules[_NAME] = _module
     _spec.loader.exec_module(_module)
 net = importlib.import_module(_NAME + ".osintmap.http")
+feeds = importlib.import_module(_NAME + ".osintmap.feeds")
 layers = importlib.import_module(_NAME + ".osintmap.layers")
 panels = importlib.import_module(_NAME + ".osintmap.panels")
 recon = importlib.import_module(_NAME + ".osintmap.recon")
@@ -37,6 +38,23 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 # The Cyber attacks layer: one shared upstream stream, opened only while a page polls /cyber/events.
 cyber_hub = cyberfeed.FeedHub(checkpoint.open_feed)
+
+
+def _feed_setting(key, default=None):
+    # Dashboard routes load outside register(ctx). Use the active profile's
+    # read-only config and the same settings-before-config order as ctx.get_config.
+    from hermes_cli.config import load_config_readonly
+
+    config = load_config_readonly() or {}
+    entry = config.get("plugins", {}).get("entries", {}).get("hermes-osint-map", {})
+    for section in ("settings", "config"):
+        values = entry.get(section)
+        if isinstance(values, dict) and key in values:
+            return values[key]
+    return default
+
+
+feeds.use_settings(_feed_setting)
 
 
 def _answer(work):
