@@ -64,6 +64,14 @@ def test_register_declares_every_manifest_tool():
         assert tool["toolset"] == "osint_map" and tool["schema"]["name"] == tool["name"] and callable(tool["handler"])
 
 
+def test_the_manifests_agree_on_the_version():
+    plugin = next(line.split(":", 1)[1].strip().strip("\"'") for line in
+                  (ROOT / "plugin.yaml").read_text(encoding="utf-8").splitlines() if line.startswith("version:"))
+    dashboard = json.loads((ROOT / "dashboard" / "manifest.json").read_text(encoding="utf-8"))["version"]
+    page = json.loads((ROOT / "desktop-src" / "package.json").read_text(encoding="utf-8"))["version"]
+    assert dashboard == page == plugin
+
+
 def test_events_filters_by_country_and_radius(fake_layers):
     body = run("osint_events", {"country": "jp"})
     assert body["ok"] and body["count"] == 2 and "Item jp" in body["text"] and "Item kyiv" not in body["text"]
