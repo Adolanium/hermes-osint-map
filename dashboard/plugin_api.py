@@ -15,13 +15,15 @@ from pathlib import Path
 from fastapi import APIRouter
 
 # Load the plugin package under a private name: the agent loader's module name is its own business.
+# Hermes runs this file again after an update, so the previous version's modules go first.
 _ROOT = Path(__file__).resolve().parents[1]
 _NAME = "_hermes_osint_map_http"
-if _NAME not in sys.modules:
-    _spec = importlib.util.spec_from_file_location(_NAME, _ROOT / "__init__.py", submodule_search_locations=[str(_ROOT)])
-    _module = importlib.util.module_from_spec(_spec)
-    sys.modules[_NAME] = _module
-    _spec.loader.exec_module(_module)
+for _old in [name for name in list(sys.modules) if name == _NAME or name.startswith(_NAME + ".")]:
+    sys.modules.pop(_old, None)
+_spec = importlib.util.spec_from_file_location(_NAME, _ROOT / "__init__.py", submodule_search_locations=[str(_ROOT)])
+_module = importlib.util.module_from_spec(_spec)
+sys.modules[_NAME] = _module
+_spec.loader.exec_module(_module)
 net = importlib.import_module(_NAME + ".osintmap.http")
 feeds = importlib.import_module(_NAME + ".osintmap.feeds")
 layers = importlib.import_module(_NAME + ".osintmap.layers")
@@ -35,26 +37,27 @@ cyberfeed = importlib.import_module(_NAME + ".osintmap.cyberfeed")
 checkpoint = importlib.import_module(_NAME + ".osintmap.checkpoint")
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
+routes = APIRouter()
 # The Cyber attacks layer: one shared upstream stream, opened only while a page polls /cyber/events.
 cyber_hub = cyberfeed.FeedHub(checkpoint.open_feed)
+# What Hermes hands build_router. Its ``services`` belong to the profile of the current request.
+_dashboard = None
 
 
-def _feed_setting(key, default=None):
-    # Dashboard routes load outside register(ctx). Use the active profile's
-    # read-only config and the same settings-before-config order as ctx.get_config.
-    from hermes_cli.config import load_config_readonly
+class _Backend:
+    """Hermes mounts the router ``build_router`` returns."""
 
-    config = load_config_readonly() or {}
-    entry = config.get("plugins", {}).get("entries", {}).get("hermes-osint-map", {})
-    for section in ("settings", "config"):
-        values = entry.get(section)
-        if isinstance(values, dict) and key in values:
-            return values[key]
-    return default
+    def build_router(self, dashboard):
+        global _dashboard
+        _dashboard = dashboard
+        # ``@plugin.setup`` never runs in this copy of the package, so its readers are bound here. They look
+        # up ``services`` on every call: it can only be read inside a request.
+        feeds.use_settings(lambda key, default=None: dashboard.services.settings.get(key, default))
+        panels.use_secrets(lambda name: dashboard.services.secrets.get(name))
+        return routes
 
 
-feeds.use_settings(_feed_setting)
+dashboard_backend = _Backend()
 
 
 def _answer(work):
@@ -67,56 +70,56 @@ def _answer(work):
         return {"ok": False, "error": net.describe(exc, "OSINT Map"), "status": 500}
 
 
-@router.get("/layers")
+@routes.get("/layers")
 def layer_list():
     """Registry and health; never calls an upstream."""
     return _answer(lambda: {"layers": layers.registry()})
 
 
-@router.get("/layer/{layer_id}")
+@routes.get("/layer/{layer_id}")
 def layer(layer_id: str, lat: str | None = None, lon: str | None = None, radius: str | None = None):
     query = {k: v for k, v in (("lat", lat), ("lon", lon), ("radius", radius)) if v is not None}
     return _answer(lambda: layers.fetch(layer_id, query))
 
 
-@router.get("/news")
+@routes.get("/news")
 def news(q: str | None = None, limit: str | None = None):
     return _answer(lambda: panels.news(q, limit))
 
 
-@router.get("/space-weather")
+@routes.get("/space-weather")
 def space_weather():
     return _answer(panels.space_weather)
 
 
-@router.get("/markets")
+@routes.get("/markets")
 def markets():
     return _answer(panels.markets)
 
 
-@router.get("/country/{code}")
+@routes.get("/country/{code}")
 def country(code: str):
     return _answer(lambda: panels.country(code))
 
 
-@router.get("/camera/{camera_id}/clip")
+@routes.get("/camera/{camera_id}/clip")
 def camera_clip(camera_id: str):
     """Latest video clip of a camera that publishes one (TfL JamCams), by id only."""
     return _answer(lambda: cameras.clip(camera_id))
 
 
-@router.get("/camera/{camera_id}")
+@routes.get("/camera/{camera_id}")
 def camera_frame(camera_id: str):
     """Latest still of a camera the cameras layer listed (by id only, never by URL)."""
     return _answer(lambda: cameras.frame(camera_id))
 
 
-@router.get("/recon/{kind}")
+@routes.get("/recon/{kind}")
 def recon_lookup(kind: str, q: str | None = None):
     return _answer(lambda: recon.run(kind, q))
 
 
-@router.get("/area")
+@routes.get("/area")
 def area(lat: str | None = None, lon: str | None = None, radius: str | None = None, country: str | None = None,
          layers: str | None = None, limit: str | None = None):
     """Items in a country or around a point, for the chat map card. Same filter as osint_events."""
@@ -140,12 +143,11 @@ def area(lat: str | None = None, lon: str | None = None, radius: str | None = No
 
 
 def _plugin_state():
-    """This plugin's Hermes state, the same store osint_watch writes (backend code may import Hermes)."""
-    from hermes_cli.plugins_state import PluginState
-    return PluginState("hermes-osint-map")
+    """This plugin's Hermes state, the same store osint_watch writes."""
+    return _dashboard.services.state
 
 
-@router.get("/show")
+@routes.get("/show")
 def show_latest(after: str | None = None):
     """The newest scene Hermes put on the map with osint_show (the page polls this)."""
     def work():
@@ -157,17 +159,17 @@ def show_latest(after: str | None = None):
     return _answer(work)
 
 
-@router.get("/watches")
+@routes.get("/watches")
 def watch_list():
     return _answer(lambda: {"watches": watches.listing(_plugin_state())})
 
 
-@router.post("/watches/{watch_id}/forget")
+@routes.post("/watches/{watch_id}/forget")
 def watch_forget(watch_id: str):
     return _answer(lambda: {"forgotten": watches.forget(_plugin_state(), watch_id)})
 
 
-@router.get("/watches/prompt")
+@routes.get("/watches/prompt")
 def watch_prompt(watch_id: str, label: str, lat: str | None = None, lon: str | None = None, radius: str | None = None,
                  country: str | None = None, layers: str | None = None, min_magnitude: str | None = None,
                  min_alert_level: str | None = None):
@@ -191,7 +193,7 @@ def watch_prompt(watch_id: str, label: str, lat: str | None = None, lon: str | N
     return _answer(work)
 
 
-@router.get("/cyber/events")
+@routes.get("/cyber/events")
 def cyber_events(after: str | None = None, limit: str | None = None):
     """Attacks newer than ``after`` from the Cyber attacks layer. Polling keeps the stream open; it
     closes by itself shortly after the last poll."""
@@ -205,12 +207,12 @@ def cyber_events(after: str | None = None, limit: str | None = None):
     return _answer(work)
 
 
-@router.post("/cyber/stop")
+@routes.post("/cyber/stop")
 def cyber_stop():
     cyber_hub.stop()
     return _answer(cyber_hub.status)
 
 
-@router.get("/cyber/top")
+@routes.get("/cyber/top")
 def cyber_top():
     return _answer(checkpoint.top_stats)

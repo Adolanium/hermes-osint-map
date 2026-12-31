@@ -2,14 +2,31 @@
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import pytest
+import yaml
+from hermes_sdk.testing import FakeSecrets, FakeServices, TestHost
 
 from osintmap import layers, panels, tools
 from osintmap.http import UpstreamError
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_package(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "__init__.py", submodule_search_locations=[str(ROOT)])
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[name] = package
+    spec.loader.exec_module(package)
+    return package
+
+
+def declared_secrets():
+    """Hermes hands a plugin only the names its manifest lists; the plugin reads anything else as unset."""
+    manifest = yaml.safe_load((ROOT / "plugin.yaml").read_text(encoding="utf-8"))
+    return set(manifest["requires_env"]) | set(manifest["optional_env"])
 
 
 def item(key, layer="quakes", country=None, lat=10.0, lon=10.0, severity=0.5):
@@ -39,29 +56,44 @@ def run(name, args=None):
 
 
 def test_register_declares_every_manifest_tool():
-    spec = importlib.util.spec_from_file_location("hermes_osint_map_pkg", ROOT / "__init__.py",
-                                                  submodule_search_locations=[str(ROOT)])
-    package = importlib.util.module_from_spec(spec)
-    import sys
-
-    sys.modules[spec.name] = package
-    spec.loader.exec_module(package)
-
-    class Ctx:
-        def __init__(self):
-            self.tools = []
-
-        def register_tool(self, **kwargs):
-            self.tools.append(kwargs)
-
-    ctx = Ctx()
-    package.register(ctx)
+    package = load_package("hermes_osint_map_pkg")
+    own = importlib.import_module(package.__name__ + ".osintmap.tools")
     manifest = (ROOT / "plugin.yaml").read_text(encoding="utf-8")
-    names = [t["name"] for t in ctx.tools]
+    names = [t.name for t in package.plugin.tools]
     assert names == ["osint_situation", "osint_events", "osint_country", "osint_recon", "osint_news", "osint_watch", "osint_show"]
-    for tool in ctx.tools:
-        assert f"  - {tool['name']}" in manifest
-        assert tool["toolset"] == "osint_map" and tool["schema"]["name"] == tool["name"] and callable(tool["handler"])
+    for tool in package.plugin.tools:
+        assert f"  - {tool.name}" in manifest
+        assert tool.toolset == "osint_map" and tool.emoji == own.EMOJI.get(tool.name, "🌍")
+        assert {"name": tool.name, **tool.schema} == own.SCHEMAS[tool.name]  # what the model reads is the hand-written schema
+
+
+def test_setup_binds_settings_secrets_and_state():
+    package = load_package("hermes_osint_map_setup")
+    feeds, own_panels = (importlib.import_module(f"{package.__name__}.osintmap.{m}") for m in ("feeds", "panels"))
+    services = FakeServices(settings={"feeds": [{"url": "https://example.com/world.xml"}]},
+                            secrets=FakeSecrets({"TWELVEDATA_API_KEY": " key "}, declared=declared_secrets()))
+    with TestHost(package.plugin, services=services) as host:
+        assert [s["url"] for s in feeds.specs()] == ["https://example.com/world.xml"]
+        services.settings.set("feeds", [])
+        assert feeds.specs() == []
+        services.secrets.set("OSINT_MAP_FEEDS", '[{"url": "https://example.com/env.xml"}]')
+        assert [s["url"] for s in feeds.specs()] == ["https://example.com/env.xml"]
+        assert own_panels.twelvedata_key() == "key"
+        assert json.loads(host.call_tool("osint_show", {"caption": "Yemen", "country": "YE"}))["seq"] == 1
+        assert services.state.get("show")["scene"]["focus"] == {"country": "YE"}
+
+
+def test_saved_watch_jobs_can_pass_numbers_as_text(monkeypatch):
+    package = load_package("hermes_osint_map_text")
+    own = importlib.import_module(package.__name__ + ".osintmap.tools")
+    seen = []
+    monkeypatch.setattr(own.watch, "check", lambda state, watch_id, args: seen.append((watch_id, args)) or {
+        "text": "ok", "new": 0, "baseline": True, "count": 0, "sources": []})
+    with TestHost(package.plugin) as host:
+        host.call_tool("osint_watch", {"watch_id": "taiwan", "label": "Taiwan", "lat": "23.7", "lon": 121.0,
+                                       "min_magnitude": "5", "layers": '["quakes"]', "country": None})
+    assert seen == [("taiwan", {"watch_id": "taiwan", "label": "Taiwan", "lat": 23.7, "lon": 121.0,
+                                "min_magnitude": 5, "layers": ["quakes"]})]
 
 
 def test_the_manifests_agree_on_the_version():
