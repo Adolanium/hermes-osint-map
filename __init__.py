@@ -8,32 +8,25 @@ schemas and handlers in tools.py. The Desktop page reads the routes in dashboard
 
 from __future__ import annotations
 
-from typing import Any
+from hermes_sdk import Plugin, SetupContext
 
-__version__ = "0.5.1"
+from .osintmap import feeds, panels
+from .osintmap.sdk_tools import declare
+from .osintmap.tools import EMOJI, HANDLERS, SCHEMAS, TOOLSET, bind_state
+
+__version__ = "0.5.2"
+
+plugin = Plugin()
+
+for _name, _handler in HANDLERS.items():
+    declare(plugin, SCHEMAS[_name], _handler, toolset=TOOLSET, emoji=EMOJI.get(_name, "🌍"))
 
 
-def register(ctx: Any) -> None:
-    # Imported here, not at module top, so loading the package (pytest does, from the repo root)
-    # never needs the plugin's relative imports to resolve.
-    from .osintmap.tools import EMOJI, HANDLERS, SCHEMAS, TOOLSET, bind_state
-
-    # The "Operator feeds" layer reads the plugin's own "feeds" setting through this context.
-    from .osintmap import feeds
-    get_config = getattr(ctx, "get_config", None)
-    if callable(get_config):
-        feeds.use_settings(get_config)
-
+@plugin.setup
+def _setup(ctx: SetupContext) -> None:
+    """Hermes loads this package once per profile, so these belong to the profile being set up."""
+    # The "Operator feeds" layer reads the plugin's own "feeds" setting on every fetch.
+    feeds.use_settings(ctx.services.settings.get)
+    panels.use_secrets(ctx.services.secrets.get)
     # Watches remember what they already reported in Hermes's own plugin state.
-    state = getattr(ctx, "state", None)
-    if state is not None:
-        bind_state(state)
-
-    for name, handler in HANDLERS.items():
-        ctx.register_tool(
-            name=name,
-            toolset=TOOLSET,
-            schema=SCHEMAS[name],
-            handler=handler,
-            emoji=EMOJI.get(name, "🌍"),
-        )
+    bind_state(ctx.services.state)

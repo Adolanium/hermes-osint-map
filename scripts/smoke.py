@@ -1,6 +1,6 @@
 """Live smoke test: call every dashboard route once against the real internet.
 
-    .venv/Scripts/python.exe scripts/smoke.py
+    .venv/Scripts/python.exe scripts/smoke.py    (needs hermes_sdk: Hermes's own Python has it)
 
 Prints one line per route: ok/FAIL, layer status, item counts and timing. Not part of the unit
 tests (those never touch the network). Run it sparingly: it is a real request to every upstream.

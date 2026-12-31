@@ -44,11 +44,11 @@ MAX_TTL = 24 * 3600
 DEFAULT_SEVERITY = 0.4
 
 
-_READER = None  # bound at register time to ctx.get_config
+_READER = None  # bound to services.settings.get by setup, or by the Desktop backend
 
 
 def use_settings(reader) -> None:
-    """Bind the plugin's settings reader (``ctx.get_config``) when the plugin registers."""
+    """Bind the plugin's settings reader (``services.settings.get``)."""
     global _READER
     _READER = reader
 
@@ -63,15 +63,8 @@ def _raw_setting() -> object:
             value = None
         if value not in (None, "", [], {}):
             return value
-    try:  # inside the gateway a configured secret/environment value resolves here
-        from agent.secret_scope import get_secret
-
-        value = get_secret(ENV)
-        if value:
-            return value
-    except Exception:
-        pass
-    return os.environ.get(ENV, "")
+    # inside the gateway a configured secret/environment value resolves here
+    return panels.secret(ENV) or os.environ.get(ENV, "")
 
 
 def specs() -> list[dict]:

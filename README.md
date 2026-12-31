@@ -11,7 +11,7 @@
   Earthquakes, disaster alerts, natural events, severe weather, aircraft, satellites, news-derived incidents, traffic cameras and shipping chokepoints on a dithered 3D globe inside Hermes Desktop.
   Country dossiers, a passive recon toolkit, briefings Hermes writes from the same public sources, live map cards in chat, and watches that tell you when something new happens in an area.
 
-  <sub>POWERED BY <a href="https://github.com/NousResearch/hermes-agent">HERMES AGENT</a> &nbsp;·&nbsp; COMMUNITY PLUGIN &nbsp;·&nbsp; VERSION 0.5.1</sub>
+  <sub>POWERED BY <a href="https://github.com/NousResearch/hermes-agent">HERMES AGENT</a> &nbsp;·&nbsp; COMMUNITY PLUGIN &nbsp;·&nbsp; VERSION 0.5.2</sub>
 
   <br /><br />
 
@@ -131,7 +131,7 @@ hermes plugins install Adolanium/hermes-osint-map
 
 Then, in Hermes Desktop, turn on **OSINT Map** in **Hermes Market → Plugins**. In the classic interface, open **Capabilities → Plugins → OSINT Map** and turn on both **Agent in Hermes** (the backend and tools) and **Desktop** (the page). Open **OSINT Map** from the sidebar or the ⌘K/Ctrl+K palette.
 
-Hermes OSINT Map needs Hermes Agent 0.22.2 or later.
+Hermes OSINT Map needs Hermes Agent 1.1.0 or later.
 
 ### Add markets (optional)
 
@@ -162,15 +162,18 @@ Placement is coarse by design: the item's `place` (a chokepoint this plugin alre
 ### Test
 
 ```sh
-python -m pytest            # parsers, caches, recon guard, routes, tools (no network)
+python -m pytest tests      # parsers, caches, recon guard, routes, tools (no network)
 python scripts/smoke.py     # every route against the real sources
 cd desktop-src && npm ci && npm test && npm run build
 ```
 
+Run the two Python commands with Hermes's own Python, or with a Hermes 1.1.0+ checkout on `PYTHONPATH`: the plugin imports `hermes_sdk`. Use `pytest tests`, not bare `pytest` (see `tests/pytest.ini`).
+
 Check the plugin the same way the catalog does:
 
 ```sh
-hermes plugins validate . --install-deps
+hermes plugins validate . --install-deps --require-sdk
+hermes plugins manifest . --check
 ```
 
 ## Privacy you can explain in one breath
@@ -192,10 +195,11 @@ Hermes gateway  →  public data sources (fixed hosts, cached)  →  the globe, 
 
 | Hermes Agent | Python | Status |
 | --- | --- | --- |
-| 0.22.5 | 3.14 | Tested by hand in Hermes Desktop (0.1.0, 0.3.0, 0.4.0) and in a browser preview of the page (0.2.0) |
-| 0.22.2 (minimum) | 3.11+ | SDK surface checked |
+| 1.1.2 | 3.14 | Automated tests (0.5.2) |
+| 1.1.0 (minimum) | 3.11+ | Automated tests on Python 3.14 (0.5.2) |
+| 0.22.5 | 3.14 | Plugin 0.5.1 and older only. Tested by hand in Hermes Desktop (0.1.0, 0.3.0, 0.4.0) and in a browser preview of the page (0.2.0) |
 
-The plugin depends only on `httpx` and `fastapi`, which Hermes already ships.
+The plugin depends only on `hermes_sdk`, `httpx` and `fastapi`, which Hermes already ships.
 
 ## Limits
 

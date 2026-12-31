@@ -2,7 +2,7 @@
 
 A watch has no process of its own. The page (or the agent, in any chat) creates a normal Hermes
 scheduled job whose prompt calls ``osint_watch``. Each call compares what is in the area now with
-what earlier calls already reported, through the plugin's own Hermes state (``ctx.state``):
+what earlier calls already reported, through the plugin's own Hermes state (``services.state``):
 
 - the first call records a baseline and reports nothing, so a new watch doesn't open with an alert
   storm about everything that was already there;

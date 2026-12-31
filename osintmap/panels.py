@@ -372,14 +372,27 @@ def parse_twelvedata(raw: Any) -> tuple[list[dict], list[str]]:
     return groups, notes
 
 
+_SECRETS = None  # bound to services.secrets.get by setup, or by the Desktop backend
+
+
+def use_secrets(reader) -> None:
+    """Bind the plugin's secret reader (``services.secrets.get``)."""
+    global _SECRETS
+    _SECRETS = reader
+
+
+def secret(name: str) -> str | None:
+    """A name from plugin.yaml's ``optional_env``, or None when it is unset or cannot be read."""
+    try:
+        return _SECRETS(name) if _SECRETS is not None else None
+    except Exception:
+        return None
+
+
 def twelvedata_key() -> str | None:
     """The optional Twelve Data key, read only through Hermes's secret scope (so each profile keeps
     its own key). Outside Hermes, or with no scope in this process, it behaves as if unset."""
-    try:
-        from agent.secret_scope import get_secret
-        value = get_secret(TWELVEDATA_ENV)
-    except Exception:
-        value = None
+    value = secret(TWELVEDATA_ENV)
     return value.strip() if isinstance(value, str) and value.strip() else None
 
 

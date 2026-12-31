@@ -17,7 +17,7 @@ EVENT_LAYERS = areas.EVENT_LAYERS
 EMOJI = {"osint_situation": "🌍", "osint_events": "📍", "osint_country": "🏳️", "osint_recon": "🔎", "osint_news": "📰",
          "osint_watch": "🛰️"}
 
-# Plugin-owned Hermes state (ctx.state), bound at register(). Only osint_watch needs it.
+# Plugin-owned Hermes state (services.state), bound in setup. Only osint_watch and osint_show need it.
 _state = None
 
 
